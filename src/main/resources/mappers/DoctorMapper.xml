@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.softelite.doctorservice.mapper.DoctorMapper">
+
+    <resultMap id="DoctorResultMap" type="com.softelite.doctorservice.model.Doctor">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="specialty" column="specialty"/>
+    </resultMap>
+
+    <resultMap id="DoctorSlotResultMap" type="com.softelite.doctorservice.model.DoctorSlot">
+        <id property="id" column="id"/>
+        <result property="doctorId" column="doctor_id"/>
+        <result property="slotTime" column="slot_time"/>
+        <result property="booked" column="is_booked"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="DoctorResultMap">
+        SELECT
+        id,
+        name,
+        specialty
+        FROM doctor
+    </select>
+
+    <select id="findDoctorById" parameterType="int" resultMap="DoctorResultMap">
+        SELECT
+        id,
+        name,
+        specialty
+        FROM doctor
+        WHERE id = #{id}
+    </select>
+
+    <select id="findBySpecialty" resultMap="DoctorResultMap">
+        SELECT
+        id,
+        name,
+        specialty
+        FROM doctor
+        WHERE specialty LIKE CONCAT('%', #{specialty}, '%')
+    </select>
+
+    <select id="findOpenSlotsByDoctorId" parameterType="int" resultMap="DoctorSlotResultMap">
+        SELECT
+        id,
+        doctor_id,
+        slot_time,
+        is_booked
+        FROM doctor_slot
+        WHERE doctor_id = #{doctorId}
+        AND is_booked = FALSE
+        ORDER BY slot_time
+    </select>
+    <update id="bookSlotBySpecialty">
+        UPDATE doctor_slot
+        SET is_booked = TRUE
+        WHERE id = (
+        SELECT slot_id
+        FROM (
+        SELECT ds.id AS slot_id
+        FROM doctor_slot ds
+        JOIN doctor d
+        ON ds.doctor_id = d.id
+        WHERE d.specialty LIKE CONCAT('%', #{specialty}, '%')
+        AND ds.is_booked = FALSE
+        ORDER BY ds.slot_time
+        LIMIT 1
+        ) AS open_slot
+        )
+    </update>
+
+    <select id="findOpenSlotsBySpecialty" resultMap="DoctorSlotResultMap">
+        SELECT
+        ds.id,
+        ds.doctor_id,
+        ds.slot_time,
+        ds.is_booked
+        FROM doctor_slot ds
+        JOIN doctor d
+        ON ds.doctor_id = d.id
+        WHERE d.specialty LIKE CONCAT('%', #{specialty}, '%')
+        AND ds.is_booked = 0
+        ORDER BY ds.slot_time
+    </select>
+
+    <update id="bookSlot" parameterType="int">
+        UPDATE doctor_slot
+        SET is_booked = TRUE
+        WHERE id = #{slotId}
+        AND is_booked = FALSE
+    </update>
+
+</mapper>
